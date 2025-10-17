@@ -380,5 +380,176 @@ jQuery(document).ready(function($) {
     $('#sas-search-form').on('reset', function() {
         $('#sas-search-result').addClass('hidden').empty();
     });
+
+    // Modal functionality
+    const $modal = $('#memberModal');
+    const $modalContent = $('#memberModalContent');
+    const $closeModal = $('#closeMemberModal');
+    const $printModal = $('#printMemberModal');
+
+    // Open modal and fetch member details
+    $(document).on('click', '.view-member-modal', function(e) {
+        e.preventDefault();
+        const memberId = $(this).data('member-id');
+        
+        // Show modal with loading state
+        $modal.addClass('active');
+        $modalContent.html(`
+            <div class="sas-modal-loading">
+                <svg width="60" height="60" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+                    <circle fill="#DCB389" stroke="#DCB389" stroke-width="15" r="15" cx="40" cy="100">
+                        <animate attributeName="opacity" calcMode="spline" dur="2" values="1;0;1;" keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite" begin="-.4"></animate>
+                    </circle>
+                    <circle fill="#DCB389" stroke="#DCB389" stroke-width="15" r="15" cx="100" cy="100">
+                        <animate attributeName="opacity" calcMode="spline" dur="2" values="1;0;1;" keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite" begin="-.2"></animate>
+                    </circle>
+                    <circle fill="#DCB389" stroke="#DCB389" stroke-width="15" r="15" cx="160" cy="100">
+                        <animate attributeName="opacity" calcMode="spline" dur="2" values="1;0;1;" keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite" begin="0"></animate>
+                    </circle>
+                </svg>
+            </div>
+        `);
+        
+        // Disable body scroll
+        $('body').css('overflow', 'hidden');
+        
+        // Fetch member details
+        $.ajax({
+            url: sas_ajax_obj.ajax_url,
+            method: 'POST',
+            data: {
+                action: 'sas_get_member_details',
+                member_id: memberId,
+                _ajax_nonce: sas_ajax_obj.nonce
+            },
+            success: function(response) {
+                if (response.success && response.data) {
+                    const data = response.data;
+                    let html = '<div class="member-modal-card">';
+                    
+                    // Title
+                    html += `<h2>${data.title}</h2>`;
+                    
+                    // Company and location info in header section
+                    html += '<div class="member-modal-info">';
+                    
+                    // Left column
+                    html += '<div class="member-modal-left">';
+                    if (data.left_fields && data.left_fields.length > 0) {
+                        data.left_fields.forEach(function(field) {
+                            html += '<div class="member-modal-field">';
+                            if (field.label) {
+                                html += `<span class="info-label">${field.label}:</span>`;
+                            }
+                            if (field.is_email) {
+                                html += `<a href="mailto:${field.value}" class="info-value email">${field.value}</a>`;
+                            } else {
+                                html += `<span class="info-value">${field.value}</span>`;
+                            }
+                            html += '</div>';
+                        });
+                    }
+                    html += '</div>';
+                    
+                    // Right column
+                    html += '<div class="member-modal-right">';
+                    if (data.right_fields && data.right_fields.length > 0) {
+                        data.right_fields.forEach(function(field) {
+                            html += '<div class="member-modal-field">';
+                            html += `<span class="info-label">${field.label}:</span>`;
+                            if (field.is_email) {
+                                html += `<a href="mailto:${field.value}" class="info-value email">${field.value}</a>`;
+                            } else {
+                                html += `<span class="info-value">${field.value}</span>`;
+                            }
+                            html += '</div>';
+                        });
+                    }
+                    html += '</div>';
+                    
+                    html += '</div>'; // Close member-modal-info
+                    
+                    // Consulting Services
+                    if (data.services) {
+                        html += '<div class="member-modal-services">';
+                        html += '<p class="info-label">Consulting Services Offered (select all that apply):</p>';
+                        html += `<span class="info-value">${data.services}</span>`;
+                        html += '</div>';
+                    }
+                    
+                    html += '</div>'; // Close member-modal-card
+                    
+                    $modalContent.html(html);
+                } else {
+                    $modalContent.html('<p class="error-message">Error loading member details.</p>');
+                }
+            },
+            error: function() {
+                $modalContent.html('<p class="error-message">Error loading member details. Please try again.</p>');
+            }
+        });
+    });
+
+    // Close modal
+    function closeModal() {
+        $modal.removeClass('active');
+        $('body').css('overflow', '');
+    }
+
+    $closeModal.on('click', closeModal);
+
+    // Close on overlay click
+    $('.sas-modal-overlay').on('click', closeModal);
+
+    // Close on escape key
+    $(document).on('keydown', function(e) {
+        if (e.key === 'Escape' && $modal.hasClass('active')) {
+            closeModal();
+        }
+    });
+
+    // Create a hidden print container if it doesn't exist
+    if ($('#sas-inline-print-container').length === 0) {
+        $('body').append('<div id="sas-inline-print-container" style="display:none;"></div>');
+    }
+
+    // Print modal
+    $printModal.on('click', function() {
+        // Check if modal content is loaded (not showing loading spinner)
+        if ($modalContent.find('.sas-modal-loading').length > 0) {
+            alert('Please wait for the member details to finish loading before printing.');
+            return;
+        }
+        
+        // Check if content exists
+        if ($modalContent.find('.member-modal-card').length === 0) {
+            alert('No content to print. Please try again.');
+            return;
+        }
+        
+        // Get modal content
+        const modalContent = $modalContent.html();
+        
+        // Populate print container
+        $('#sas-inline-print-container').html(modalContent);
+        
+        // Add print class to body
+        $('body').addClass('sas-printing-member');
+        
+        // Small delay to ensure styles are applied
+        setTimeout(() => {
+            window.print();
+            
+            // Clean up after a short delay
+            setTimeout(() => {
+                $('body').removeClass('sas-printing-member');
+            }, 100);
+        }, 150);
+    });
+
+    // Clean up when print dialog is closed
+    window.addEventListener('afterprint', function() {
+        $('body').removeClass('sas-printing-member');
+    });
 });
 

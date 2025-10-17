@@ -131,6 +131,40 @@
     <h2>Search Results</h2>
 </div>
 
+<!-- Member Details Modal -->
+<div id="memberModal" class="sas-modal">
+    <div class="sas-modal-overlay"></div>
+    <div class="sas-modal-content">
+        <div class="sas-modal-header">
+            <button class="sas-modal-close" id="closeMemberModal">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+            <button class="sas-modal-print" id="printMemberModal">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v3a2 2 0 002 2h1v2a2 2 0 002 2h6a2 2 0 002-2v-2h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a2 2 0 00-2-2H7a2 2 0 00-2 2zm8 0H7v3h6V4zm0 8H7v4h6v-4z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        </div>
+        <div class="sas-modal-body" id="memberModalContent">
+            <div class="sas-modal-loading">
+                <svg width="60" height="60" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+                    <circle fill="#DCB389" stroke="#DCB389" stroke-width="15" r="15" cx="40" cy="100">
+                        <animate attributeName="opacity" calcMode="spline" dur="2" values="1;0;1;" keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite" begin="-.4"></animate>
+                    </circle>
+                    <circle fill="#DCB389" stroke="#DCB389" stroke-width="15" r="15" cx="100" cy="100">
+                        <animate attributeName="opacity" calcMode="spline" dur="2" values="1;0;1;" keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite" begin="-.2"></animate>
+                    </circle>
+                    <circle fill="#DCB389" stroke="#DCB389" stroke-width="15" r="15" cx="160" cy="100">
+                        <animate attributeName="opacity" calcMode="spline" dur="2" values="1;0;1;" keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite" begin="0"></animate>
+                    </circle>
+                </svg>
+            </div>
+        </div>
+    </div>
+</div>
+
 <style>
 #sas-search-result {
     margin-top: 4rem;
@@ -196,6 +230,16 @@
     margin-bottom: 0.5rem;
 }
 
+.contact-info-left .info-line {
+    margin-bottom: 0.5rem;
+    display: block;
+}
+
+.contact-info-left .info-line .info-label,
+.contact-info-left .info-line .info-value {
+    display: inline;
+}
+
 .contact-info-left .consulting-services {
     margin-top: 0.5rem;
 }
@@ -241,7 +285,7 @@
 }
 
 .info-value.email {
-    color: #8a2be2;
+    color: #643A6F;
     text-decoration: none;
 }
 
@@ -261,7 +305,7 @@
 }
 
 .action-button {
-    background-color: #8a2be2;
+    background-color: #643A6F;
     color: #fff;
     border: none;
     border-radius: 0.25rem;
@@ -279,7 +323,7 @@
 }
 
 .action-button:hover {
-    background-color: #6a0dad;
+    background-color: #4f2d57;
 }
 
 .action-button svg {
@@ -297,22 +341,63 @@
     background-color: #5a6268;
 }
 
+.action-button.view-button {
+    background-color: #643A6F;
+}
+
+.action-button.view-button:hover {
+    background-color: #4f2d57;
+}
+
 
 @media print{
     .sas-search-form, 
-    .sas-result-header,
     .pdf-button,
+    .view-button,
+    .action-button,
+    .card-buttons,
     header,
     footer,
     #sidebar,
-    .entry-title.main_title
+    .entry-title.main_title,
+    nav
     {
-        display: none;
+        display: none !important;
+        visibility: hidden !important;
+    }
+    
+    /* Show search results when printing from the page */
+    .sas-result-header h3 {
+        display: block !important;
+        visibility: visible !important;
+    }
+    
+    .sas-results,
+    #sas-search-result,
+    .contact-card {
+        display: block !important;
+        visibility: visible !important;
     }
 }
 </style>
 <script>
     const PrintResults = () => {
-        window.print();
+        // Ensure content is fully rendered before printing
+        // Force a reflow to complete any pending layout calculations
+        const searchResults = document.getElementById('sas-search-result');
+        if (searchResults) {
+            // Trigger reflow by reading a layout property
+            void searchResults.offsetHeight;
+        }
+        
+        // Use requestAnimationFrame to wait for browser to complete current render cycle
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                // Additional small delay to ensure complex layouts are complete
+                setTimeout(() => {
+                    window.print();
+                }, 100);
+            });
+        });
     }
 </script>

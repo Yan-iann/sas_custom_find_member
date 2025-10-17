@@ -152,6 +152,25 @@ To contribute to this plugin, follow these steps:
 
 ## Changelog
 
+**2.0.3 - 2025-10-17**
+
+**🎨 Brand Color Update**
+
+- **UPDATED:** All buttons now use brand color #643A6F
+- **UPDATED:** Email links use brand color for consistency
+- **UPDATED:** Hover states use darker shade #4f2d57
+- **IMPROVED:** Consistent color scheme across all UI elements
+
+**2.0.2 - 2025-10-17**
+
+**🖨️ Print Functionality Fix**
+
+- **FIXED:** Member modal print functionality now works correctly
+- **ENHANCED:** Uses Chrome's native print dialog instead of popup window
+- **IMPROVED:** Clean, professional PDF output with proper formatting
+- **ADDED:** Inline print container for better browser compatibility
+- **ADDED:** Auto-cleanup after print dialog closes
+
 **2.0.0 - 2025-08-20**
 
 **🎯 Major Release - Dynamic Field Management System**

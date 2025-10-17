@@ -11,15 +11,16 @@
     gap: 1rem;
     position: relative;
 }
+
 .contact-card p {
-font-weight: 600;
-margin-top: 0;
+    font-weight: 600;
+    margin-top: 0;
 }
 
 /* Responsive layout for larger screens */
 @media (min-width: 768px) {
     .contact-card {
-        flex-direction: row; 
+        flex-direction: row;
         justify-content: space-between;
         align-items: flex-start;
         padding: 1.5rem 2rem;
@@ -29,7 +30,8 @@ margin-top: 0;
 
 /* Left section: Name, Address, and Consulting Services */
 .contact-info-left {
-    flex: 2; /* Allows this section to take more space */
+    flex: 2;
+    /* Allows this section to take more space */
     display: flex;
     flex-direction: column;
 }
@@ -54,8 +56,9 @@ margin-top: 0;
 }
 
 .contact-info-left .consulting-services .info-label {
-     margin-bottom: 0.25rem;
+    margin-bottom: 0.25rem;
 }
+
 .contact-info-left .consulting-services .info-value {
     line-height: 1.5;
 }
@@ -79,7 +82,8 @@ margin-top: 0;
 
 @media (min-width: 768px) {
     .info-line {
-        justify-content: flex-end; /* Push content to the right */
+        justify-content: flex-end;
+        /* Push content to the right */
     }
 }
 
@@ -87,7 +91,7 @@ margin-top: 0;
     font-weight: bold;
     color: #333;
     margin-right: 0.5rem;
-    white-space: nowrap; 
+    white-space: nowrap;
     display: block;
     margin-bottom: 0;
     margin-top: 0;
@@ -95,32 +99,39 @@ margin-top: 0;
 
 .info-value {
     color: #555;
-    flex-grow: 1; /* Allow value to take remaining space */
+    flex-grow: 1;
+    /* Allow value to take remaining space */
 }
 
 .info-value.email {
-    color: #8a2be2; /* Purple color for email */
+    color: #643A6F;
+    /* Brand purple color for email */
     text-decoration: none;
 }
 
 /* Buttons section */
 .card-buttons {
-   
+
     display: flex;
-    flex-direction: column; /* Stack buttons vertically */
+    flex-direction: column;
+    /* Stack buttons vertically */
     gap: 0.5rem;
 }
 
 @media (max-width: 767px) {
     .card-buttons {
-        position: static; /* Reset position on small screens */
-        margin-top: 1rem; /* Add some space if stacked */
-        align-self: flex-end; /* Push to the right if stacked */
+        position: static;
+        /* Reset position on small screens */
+        margin-top: 1rem;
+        /* Add some space if stacked */
+        align-self: flex-end;
+        /* Push to the right if stacked */
     }
 }
 
 .action-button {
-    background-color: #8a2be2; /* Purple background */
+    background-color: #643A6F;
+    /* Brand purple background */
     color: #fff;
     border: none;
     border-radius: 0.25rem;
@@ -134,11 +145,13 @@ margin-top: 0;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     transition: background-color 0.2s ease;
-    min-width: 60px; /* Ensure buttons have a minimum width */
+    min-width: 60px;
+    /* Ensure buttons have a minimum width */
 }
 
 .action-button:hover {
-    background-color: #6a0dad; /* Darker purple on hover */
+    background-color: #4f2d57;
+    /* Darker brand purple on hover */
 }
 
 .action-button svg {
@@ -150,7 +163,8 @@ margin-top: 0;
 
 /* Specific styling for the PDF button */
 .action-button.pdf-button {
-    background-color: #6c757d; /* Gray for PDF */
+    background-color: #6c757d;
+    /* Gray for PDF */
 }
 
 .action-button.pdf-button:hover {

@@ -4,7 +4,7 @@
 Plugin Name: SAS Custom Find Member
 Plugin URI:  https://github.com/Scale-it-Sas/sas_custom_find_member#sas-find-member-plugin-for-wordpress
 Description: A custom feature allows you to search post types using custom fields and categories.
-Version:     2.0.1
+Version:     2.0.3
 Author:      Kieren - SAS Server Engineer
 */
 
@@ -28,6 +28,8 @@ if (!class_exists('SASCustomFindMember')) {
             add_action('wp_enqueue_scripts', [$this, 'sas_ajax_obj']);
             add_action('wp_ajax_sas_find_member', [$this, 'sas_handle_member_search']);
             add_action('wp_ajax_nopriv_sas_find_member', [$this, 'sas_handle_member_search']);
+            add_action('wp_ajax_sas_get_member_details', [$this, 'sas_get_member_details']);
+            add_action('wp_ajax_nopriv_sas_get_member_details', [$this, 'sas_get_member_details']);
         }
         public function add_admin_menu_page () {
             add_menu_page(
@@ -321,6 +323,8 @@ if (!class_exists('SASCustomFindMember')) {
                             if (!empty($field_config['show_in_results']) && $field_config['position'] === 'left') {
                                 $field_value = get_field($field_name);
                                 if (!empty($field_value)) {
+                                    $label = esc_html($field_config['label']);
+                                    
                                     // Handle different field types
                                     if (is_array($field_value)) {
                                         // Handle repeater fields or multiple values
@@ -342,7 +346,16 @@ if (!class_exists('SASCustomFindMember')) {
                                     }
                                     
                                     if (!empty($display_value)) {
-                                        echo '<p>' . esc_html($display_value) . '</p>';
+                                        echo '<div class="info-line">';
+                                        echo '<span class="info-label">' . $label . ':</span> ';
+                                        
+                                        // Special handling for email fields
+                                        if (strpos(strtolower($field_name), 'email') !== false || strpos(strtolower($label), 'email') !== false) {
+                                            echo '<a href="mailto:' . esc_attr($display_value) . '" class="info-value email">' . esc_html($display_value) . '</a>';
+                                        } else {
+                                            echo '<span class="info-value">' . esc_html($display_value) . '</span>';
+                                        }
+                                        echo '</div>';
                                     }
                                 }
                             }
@@ -350,15 +363,27 @@ if (!class_exists('SASCustomFindMember')) {
                         
                         // Fallback display for default fields not in mappings
                         if (!isset($field_mappings['company'])) {
-                            echo '<p>' . esc_html(get_field('company')) . '</p>';
+                            $company = get_field('company');
+                            if (!empty($company)) {
+                                echo '<div class="info-line">';
+                                echo '<span class="info-label">Company:</span> ';
+                                echo '<span class="info-value">' . esc_html($company) . '</span>';
+                                echo '</div>';
+                            }
                         }
                         if (!isset($field_mappings['location'])) {
-                            echo '<p>' . esc_html(get_field('location')) . '</p>';
+                            $location = get_field('location');
+                            if (!empty($location)) {
+                                echo '<div class="info-line">';
+                                echo '<span class="info-label">Location:</span> ';
+                                echo '<span class="info-value">' . esc_html($location) . '</span>';
+                                echo '</div>';
+                            }
                         }
                         ?>
                         <?php if ($show_consulting_services): ?>
                         <div class="info-line consulting-services">
-                            <p class="info-label">Consulting Services:</p>
+                            <span class="info-label">Consulting Services:</span> 
                             <span class="info-value"><?php echo esc_html($services_list); ?></span>
                         </div>
                         <?php endif; ?>
@@ -440,14 +465,13 @@ if (!class_exists('SASCustomFindMember')) {
                         ?>
                     </div>
                     <div class="card-buttons">
-                        <a class="action-button pdf-button" href="<?php echo esc_html( get_permalink() ); ?>" data-member-id="<?php echo get_the_ID(); ?>">
+                        <button class="action-button view-button view-member-modal" data-member-id="<?php echo get_the_ID(); ?>">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd"
-                                    d="M10 3a1 1 0 011 1v5.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 011.414-1.414L9 9.586V4a1 1 0 011-1zM2 15a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2v-2z"
-                                    clip-rule="evenodd" />
+                                <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+                                <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd" />
                             </svg>
-                            PDF
-                        </a>
+                            VIEW
+                        </button>
                     </div>
                 </div>
                 <?php
@@ -474,6 +498,151 @@ if (!class_exists('SASCustomFindMember')) {
             wp_send_json_success($output);
 
             wp_die();
+        }
+
+        public function sas_get_member_details()
+        {
+            if (!isset($_POST['_ajax_nonce']) || !wp_verify_nonce($_POST['_ajax_nonce'], 'sas_ajax_nonce')) {
+                wp_send_json_error('Invalid nonce');
+            }
+
+            $member_id = isset($_POST['member_id']) ? intval($_POST['member_id']) : 0;
+            
+            if (!$member_id) {
+                wp_send_json_error('Invalid member ID');
+            }
+
+            $post = get_post($member_id);
+            
+            if (!$post || $post->post_type !== 'members') {
+                wp_send_json_error('Member not found');
+            }
+
+            // Get field mappings
+            $field_mappings = get_option('sas_acf_field_mappings', []);
+            
+            // Get consulting services
+            $services = get_the_terms($member_id, 'category');
+            $services_list = '';
+            
+            if ($services && !is_wp_error($services)) {
+                $filtered_services = array_filter($services, function($service) {
+                    return strtolower($service->name) !== 'uncategorized';
+                });
+                
+                if (!empty($filtered_services)) {
+                    $services_names = wp_list_pluck($filtered_services, 'name');
+                    $services_list = implode(', ', $services_names);
+                }
+            }
+
+            // Collect all fields
+            $member_data = [
+                'title' => get_the_title($member_id),
+                'services' => $services_list,
+                'left_fields' => [],
+                'right_fields' => []
+            ];
+
+            // Get mapped fields
+            foreach ($field_mappings as $field_name => $field_config) {
+                if (!empty($field_config['show_in_results'])) {
+                    $field_value = get_field($field_name, $member_id);
+                    if (!empty($field_value)) {
+                        $display_value = '';
+                        
+                        // Handle different field types
+                        if (is_array($field_value)) {
+                            $display_values = [];
+                            foreach ($field_value as $value) {
+                                if (is_array($value)) {
+                                    $sub_values = array_filter($value, function($v) { return !empty($v); });
+                                    if (!empty($sub_values)) {
+                                        $display_values[] = implode(' - ', $sub_values);
+                                    }
+                                } else {
+                                    $display_values[] = $value;
+                                }
+                            }
+                            $display_value = implode(', ', $display_values);
+                        } else {
+                            $display_value = $field_value;
+                        }
+                        
+                        if (!empty($display_value)) {
+                            $field_info = [
+                                'label' => $field_config['label'],
+                                'value' => $display_value,
+                                'is_email' => (strpos(strtolower($field_name), 'email') !== false || strpos(strtolower($field_config['label']), 'email') !== false)
+                            ];
+                            
+                            if ($field_config['position'] === 'left') {
+                                $member_data['left_fields'][] = $field_info;
+                            } else {
+                                $member_data['right_fields'][] = $field_info;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Add fallback fields if not in mappings
+            if (!isset($field_mappings['company'])) {
+                $company = get_field('company', $member_id);
+                if (!empty($company)) {
+                    $member_data['left_fields'][] = [
+                        'label' => 'Company',
+                        'value' => $company,
+                        'is_email' => false
+                    ];
+                }
+            }
+            
+            if (!isset($field_mappings['location'])) {
+                $location = get_field('location', $member_id);
+                if (!empty($location)) {
+                    $member_data['left_fields'][] = [
+                        'label' => 'Location',
+                        'value' => $location,
+                        'is_email' => false
+                    ];
+                }
+            }
+
+            if (!isset($field_mappings['phone'])) {
+                $phone = get_field('phone', $member_id);
+                if (!empty($phone)) {
+                    $member_data['right_fields'][] = [
+                        'label' => 'Phone',
+                        'value' => $phone,
+                        'is_email' => false
+                    ];
+                }
+            }
+
+            if (!isset($field_mappings['fax'])) {
+                $fax = get_field('fax', $member_id);
+                if (!empty($fax)) {
+                    $member_data['right_fields'][] = [
+                        'label' => 'Fax',
+                        'value' => $fax,
+                        'is_email' => false
+                    ];
+                }
+            }
+
+            if (!isset($field_mappings['email'])) {
+                $email = get_field('email', $member_id);
+                if (!empty($email)) {
+                    $member_data['right_fields'][] = [
+                        'label' => 'Email',
+                        'value' => $email,
+                        'is_email' => true
+                    ];
+                }
+            }
+
+            wp_send_json_success($member_data);
         }
     }
 
